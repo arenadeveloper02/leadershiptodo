@@ -22,6 +22,7 @@ export default function CategoriesClient() {
   const [showModal, setShowModal] = useState(false);
   const [editCategory, setEditCategory] = useState<Category | null>(null);
   const [form, setForm] = useState<CategoryFormData>({ name: '', color: '#3b82f6' });
+  const [mounted, setMounted] = useState(false);
 
   const refresh = useCallback(() => {
     const data = loadData();
@@ -33,7 +34,10 @@ export default function CategoriesClient() {
     setTaskCounts(counts);
   }, []);
 
-  useEffect(() => { refresh(); }, [refresh]);
+  useEffect(() => {
+    setMounted(true);
+    refresh();
+  }, [refresh]);
 
   function openAdd() {
     setForm({ name: '', color: '#3b82f6' });
@@ -71,6 +75,32 @@ export default function CategoriesClient() {
     const data = loadData();
     saveCategories(data.categories.filter(c => c.id !== id));
     refresh();
+  }
+
+  if (!mounted) {
+    return (
+      <div className="space-y-5">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Categories</h2>
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5">Loading...</p>
+          </div>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {[1, 2, 3].map(i => (
+            <div key={i} className="card p-5 animate-pulse">
+              <div className="flex items-start gap-4">
+                <div className="w-12 h-12 rounded-xl bg-slate-200 dark:bg-slate-700" />
+                <div className="flex-1 space-y-2">
+                  <div className="h-4 bg-slate-200 dark:bg-slate-700 rounded w-3/4" />
+                  <div className="h-3 bg-slate-200 dark:bg-slate-700 rounded w-1/2" />
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -139,6 +169,7 @@ export default function CategoriesClient() {
                 value={form.name}
                 onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
                 placeholder="Category name"
+                autoFocus
               />
             </div>
             <div>
