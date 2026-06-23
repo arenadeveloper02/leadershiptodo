@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { Sun, Moon, Monitor, Download, Upload, Trash2, Save, RotateCcw } from 'lucide-react';
-import { AppSettings, Priority } from '@/lib/types';
+import type { AppSettings, Priority } from '@/lib/types';
 import { loadData, saveSettings, getSettings, exportData, importData, clearData } from '@/lib/store';
 
 function applyTheme(theme: AppSettings['theme']) {
@@ -187,7 +187,7 @@ export default function SettingsClient() {
           {saved ? 'Saved!' : 'Save Settings'}
         </button>
         {saved && (
-          <p className="text-sm text-green-600 dark:text-green-400">✓ Settings saved successfully.</p>
+          <p className="text-sm text-green-600 dark:text-green-400">&#10003; Settings saved successfully.</p>
         )}
       </div>
 
@@ -232,7 +232,7 @@ export default function SettingsClient() {
           />
         </div>
         {importSuccess && (
-          <p className="text-sm text-green-600 dark:text-green-400">✓ Data imported successfully.</p>
+          <p className="text-sm text-green-600 dark:text-green-400">&#10003; Data imported successfully.</p>
         )}
         {importError && (
           <p className="text-sm text-red-600 dark:text-red-400">{importError}</p>

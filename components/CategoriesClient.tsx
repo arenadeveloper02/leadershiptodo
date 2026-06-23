@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect, useCallback } from 'react';
 import { Plus, Trash2, Tag, Pencil } from 'lucide-react';
-import { Category } from '@/lib/types';
+import type { Category } from '@/lib/types';
 import { loadData, saveCategories, generateId } from '@/lib/store';
 import Modal from '@/components/Modal';
 

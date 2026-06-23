@@ -15,7 +15,11 @@ const navItems = [
   { href: '/settings', label: 'Settings', icon: Settings },
 ];
 
-export default function AppShell({ children }: { children: React.ReactNode }) {
+interface AppShellProps {
+  children: React.ReactNode;
+}
+
+export default function AppShell({ children }: AppShellProps) {
   const pathname = usePathname();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
@@ -35,32 +39,34 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const SidebarContent = () => (
-    <div className="flex flex-col h-full">
-      <div className="flex items-center gap-2 px-4 py-5 border-b border-slate-200 dark:border-slate-700">
-        <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
-          <Zap className="w-5 h-5 text-white" />
+  function SidebarContent() {
+    return (
+      <div className="flex flex-col h-full">
+        <div className="flex items-center gap-2 px-4 py-5 border-b border-slate-200 dark:border-slate-700">
+          <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
+            <Zap className="w-5 h-5 text-white" />
+          </div>
+          <span className="text-lg font-bold text-slate-900 dark:text-white">TaskMaster</span>
         </div>
-        <span className="text-lg font-bold text-slate-900 dark:text-white">TaskMaster</span>
+        <nav className="flex-1 px-3 py-4 space-y-1">
+          {navItems.map(({ href, label, icon: Icon }) => (
+            <Link
+              key={href}
+              href={href}
+              onClick={() => setSidebarOpen(false)}
+              className={`sidebar-link${pathname.startsWith(href) ? ' active' : ''}`}
+            >
+              <Icon className="w-5 h-5" />
+              {label}
+            </Link>
+          ))}
+        </nav>
+        <div className="px-4 py-4 border-t border-slate-200 dark:border-slate-700">
+          <p className="text-xs text-slate-400">TaskMaster v1.0</p>
+        </div>
       </div>
-      <nav className="flex-1 px-3 py-4 space-y-1">
-        {navItems.map(({ href, label, icon: Icon }) => (
-          <Link
-            key={href}
-            href={href}
-            onClick={() => setSidebarOpen(false)}
-            className={`sidebar-link${pathname.startsWith(href) ? ' active' : ''}`}
-          >
-            <Icon className="w-5 h-5" />
-            {label}
-          </Link>
-        ))}
-      </nav>
-      <div className="px-4 py-4 border-t border-slate-200 dark:border-slate-700">
-        <p className="text-xs text-slate-400">TaskMaster v1.0</p>
-      </div>
-    </div>
-  );
+    );
+  }
 
   return (
     <div className="flex h-screen overflow-hidden">

@@ -1,4 +1,4 @@
-import { Task, User, Category, AppSettings, AppData } from './types';
+import type { Task, User, Category, AppSettings, AppData } from './types';
 
 const STORAGE_KEY = 'taskmaster_data';
 
@@ -63,25 +63,21 @@ export function generateId(): string {
   return Date.now().toString(36) + Math.random().toString(36).slice(2);
 }
 
-// Task helpers
 export function getTasks(): Task[] { return loadData().tasks; }
 export function saveTasks(tasks: Task[]): void {
   const d = loadData(); d.tasks = tasks; saveData(d);
 }
 
-// User helpers
 export function getUsers(): User[] { return loadData().users; }
 export function saveUsers(users: User[]): void {
   const d = loadData(); d.users = users; saveData(d);
 }
 
-// Category helpers
 export function getCategories(): Category[] { return loadData().categories; }
 export function saveCategories(cats: Category[]): void {
   const d = loadData(); d.categories = cats; saveData(d);
 }
 
-// Settings helpers
 export function getSettings(): AppSettings { return loadData().settings; }
 export function saveSettings(settings: AppSettings): void {
   const d = loadData(); d.settings = settings; saveData(d);
