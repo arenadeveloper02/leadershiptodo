@@ -1,13 +1,19 @@
 "use client";
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useTransition } from 'react';
 import { Plus, Trash2, Tag, Pencil } from 'lucide-react';
-import type { Category } from '@/lib/types';
-import { loadData, saveCategories, generateId } from '@/lib/store';
+import type { Category, Task } from '@/lib/types';
+import { createCategory, updateCategory, deleteCategory } from '@/lib/actions';
 import Modal from '@/components/Modal';
+import { useRouter } from 'next/navigation';
 
 interface CategoryFormData {
   name: string;
   color: string;
+}
+
+interface CategoriesClientProps {
+  initialCategories: Category[];
+  initialTasks: Task[];
 }
 
 const PRESET_COLORS = [
@@ -16,28 +22,22 @@ const PRESET_COLORS = [
   '#14b8a6', '#6366f1', '#84cc16', '#a855f7',
 ];
 
-export default function CategoriesClient() {
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [taskCounts, setTaskCounts] = useState<Record<string, number>>({});
+export default function CategoriesClient({ initialCategories, initialTasks }: CategoriesClientProps) {
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+  const [categories, setCategories] = useState<Category[]>(initialCategories);
+  const tasks = initialTasks;
   const [showModal, setShowModal] = useState(false);
   const [editCategory, setEditCategory] = useState<Category | null>(null);
   const [form, setForm] = useState<CategoryFormData>({ name: '', color: '#3b82f6' });
-  const [mounted, setMounted] = useState(false);
 
-  const refresh = useCallback(() => {
-    const data = loadData();
-    setCategories(data.categories);
-    const counts: Record<string, number> = {};
-    data.categories.forEach(c => {
-      counts[c.id] = data.tasks.filter(t => t.categoryId === c.id).length;
-    });
-    setTaskCounts(counts);
-  }, []);
+  function refresh() {
+    startTransition(() => { router.refresh(); });
+  }
 
-  useEffect(() => {
-    setMounted(true);
-    refresh();
-  }, [refresh]);
+  function getTaskCount(catId: string) {
+    return tasks.filter(t => t.categoryId === catId).length;
+  }
 
   function openAdd() {
     setForm({ name: '', color: '#3b82f6' });
@@ -51,56 +51,23 @@ export default function CategoriesClient() {
     setShowModal(true);
   }
 
-  function handleSave() {
+  async function handleSave() {
     if (!form.name.trim()) return;
-    const data = loadData();
     if (editCategory) {
-      saveCategories(data.categories.map(c =>
-        c.id === editCategory.id ? { ...c, name: form.name, color: form.color } : c
-      ));
+      const updated = await updateCategory(editCategory.id, form);
+      setCategories(prev => prev.map(c => c.id === updated.id ? updated : c));
     } else {
-      const newCat: Category = {
-        id: generateId(),
-        name: form.name,
-        color: form.color,
-        createdAt: new Date().toISOString(),
-      };
-      saveCategories([...data.categories, newCat]);
+      const created = await createCategory(form);
+      setCategories(prev => [...prev, created]);
     }
     setShowModal(false);
     refresh();
   }
 
-  function handleDelete(id: string) {
-    const data = loadData();
-    saveCategories(data.categories.filter(c => c.id !== id));
+  async function handleDelete(id: string) {
+    await deleteCategory(id);
+    setCategories(prev => prev.filter(c => c.id !== id));
     refresh();
-  }
-
-  if (!mounted) {
-    return (
-      <div className="space-y-5">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Categories</h2>
-            <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5">Loading...</p>
-          </div>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {[1, 2, 3].map(i => (
-            <div key={i} className="card p-5 animate-pulse">
-              <div className="flex items-start gap-4">
-                <div className="w-12 h-12 rounded-xl bg-slate-200 dark:bg-slate-700" />
-                <div className="flex-1 space-y-2">
-                  <div className="h-4 bg-slate-200 dark:bg-slate-700 rounded w-3/4" />
-                  <div className="h-3 bg-slate-200 dark:bg-slate-700 rounded w-1/2" />
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    );
   }
 
   return (
@@ -110,7 +77,7 @@ export default function CategoriesClient() {
           <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Categories</h2>
           <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5">{categories.length} categories</p>
         </div>
-        <button className="btn-primary" onClick={openAdd}>
+        <button className="btn-primary" onClick={openAdd} disabled={isPending}>
           <Plus className="w-4 h-4" /> Add Category
         </button>
       </div>
@@ -142,7 +109,7 @@ export default function CategoriesClient() {
                     <span className="text-xs text-slate-500 dark:text-slate-400">{cat.color}</span>
                   </div>
                   <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-                    {taskCounts[cat.id] ?? 0} task{(taskCounts[cat.id] ?? 0) !== 1 ? 's' : ''}
+                    {getTaskCount(cat.id)} task{getTaskCount(cat.id) !== 1 ? 's' : ''}
                   </p>
                 </div>
               </div>
@@ -150,7 +117,7 @@ export default function CategoriesClient() {
                 <button className="btn-secondary text-sm py-1 flex-1" onClick={() => openEdit(cat)}>
                   <Pencil className="w-3.5 h-3.5" /> Edit
                 </button>
-                <button className="btn-danger text-sm py-1" onClick={() => handleDelete(cat.id)}>
+                <button className="btn-danger text-sm py-1" onClick={() => handleDelete(cat.id)} disabled={isPending}>
                   <Trash2 className="w-4 h-4" />
                 </button>
               </div>
@@ -215,7 +182,7 @@ export default function CategoriesClient() {
               </span>
             </div>
             <div className="flex gap-3 pt-2">
-              <button className="btn-primary flex-1" onClick={handleSave}>
+              <button className="btn-primary flex-1" onClick={handleSave} disabled={isPending}>
                 {editCategory ? 'Update Category' : 'Create Category'}
               </button>
               <button className="btn-secondary" onClick={() => setShowModal(false)}>Cancel</button>

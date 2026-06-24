@@ -5,7 +5,6 @@ import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard, CheckSquare, Users, Tag, Settings, Menu, X, Zap
 } from 'lucide-react';
-import { getSettings } from '@/lib/store';
 
 const navItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -24,18 +23,10 @@ export default function AppShell({ children }: AppShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   useEffect(() => {
-    const settings = getSettings();
+    // Theme is now managed server-side via DB settings; apply system default on mount
     const root = document.documentElement;
-    if (settings.theme === 'dark') {
+    if (!root.classList.contains('dark') && window.matchMedia('(prefers-color-scheme: dark)').matches) {
       root.classList.add('dark');
-    } else if (settings.theme === 'light') {
-      root.classList.remove('dark');
-    } else {
-      if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-        root.classList.add('dark');
-      } else {
-        root.classList.remove('dark');
-      }
     }
   }, []);
 
@@ -70,12 +61,10 @@ export default function AppShell({ children }: AppShellProps) {
 
   return (
     <div className="flex h-screen overflow-hidden">
-      {/* Desktop sidebar */}
       <aside className="hidden md:flex flex-col w-60 bg-white dark:bg-slate-800 border-r border-slate-200 dark:border-slate-700 flex-shrink-0">
         <SidebarContent />
       </aside>
 
-      {/* Mobile overlay */}
       {sidebarOpen && (
         <div className="fixed inset-0 z-40 md:hidden">
           <div className="absolute inset-0 bg-black/50" onClick={() => setSidebarOpen(false)} />
@@ -85,9 +74,7 @@ export default function AppShell({ children }: AppShellProps) {
         </div>
       )}
 
-      {/* Main content */}
       <div className="flex flex-col flex-1 overflow-hidden">
-        {/* Header */}
         <header className="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 px-4 py-3 flex items-center gap-3 flex-shrink-0">
           <button
             className="md:hidden p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700"
@@ -100,7 +87,6 @@ export default function AppShell({ children }: AppShellProps) {
           </h1>
         </header>
 
-        {/* Page content */}
         <main className="flex-1 overflow-y-auto bg-slate-50 dark:bg-slate-900 p-4 md:p-6">
           {children}
         </main>

@@ -1,9 +1,13 @@
 "use client";
-import { useState, useEffect } from 'react';
 import { CheckSquare, Clock, AlertTriangle, Users, TrendingUp, Calendar, Star, List } from 'lucide-react';
-import { loadData } from '@/lib/store';
 import { Task, User, Category } from '@/lib/types';
 import Link from 'next/link';
+
+interface DashboardClientProps {
+  tasks: Task[];
+  users: User[];
+  categories: Category[];
+}
 
 interface StatCardProps {
   label: string;
@@ -26,18 +30,7 @@ function StatCard({ label, value, icon, color }: StatCardProps) {
   );
 }
 
-export default function DashboardClient() {
-  const [tasks, setTasks] = useState<Task[]>([]);
-  const [users, setUsers] = useState<User[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
-
-  useEffect(() => {
-    const data = loadData();
-    setTasks(data.tasks);
-    setUsers(data.users);
-    setCategories(data.categories);
-  }, []);
-
+export default function DashboardClient({ tasks, users, categories }: DashboardClientProps) {
   const today = new Date().toISOString().split('T')[0];
   const total = tasks.length;
   const completed = tasks.filter(t => t.status === 'completed').length;
@@ -78,7 +71,6 @@ export default function DashboardClient() {
         <p className="text-slate-500 dark:text-slate-400 mt-1">Overview of your tasks and team activity</p>
       </div>
 
-      {/* Stats grid */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard label="Total Tasks" value={total} icon={<List className="w-6 h-6 text-blue-600" />} color="bg-blue-50 dark:bg-blue-900/20" />
         <StatCard label="Completed" value={completed} icon={<CheckSquare className="w-6 h-6 text-green-600" />} color="bg-green-50 dark:bg-green-900/20" />
@@ -90,7 +82,6 @@ export default function DashboardClient() {
         <StatCard label="Team Members" value={users.length} icon={<Users className="w-6 h-6 text-teal-600" />} color="bg-teal-50 dark:bg-teal-900/20" />
       </div>
 
-      {/* Completion bar */}
       <div className="card p-5">
         <div className="flex items-center justify-between mb-3">
           <span className="font-semibold text-slate-900 dark:text-white">Overall Completion</span>
@@ -109,7 +100,6 @@ export default function DashboardClient() {
         </div>
       </div>
 
-      {/* Status breakdown */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {(['pending', 'in-progress', 'completed'] as const).map(s => {
           const count = tasks.filter(t => t.status === s).length;
@@ -129,24 +119,29 @@ export default function DashboardClient() {
         })}
       </div>
 
-      {/* Recent tasks */}
       <div className="card">
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-700">
           <h3 className="font-semibold text-slate-900 dark:text-white">Recent Tasks</h3>
           <Link href="/tasks" className="text-sm text-blue-600 hover:underline">View all</Link>
         </div>
         {recent.length === 0 ? (
-          <div className="px-5 py-8 text-center text-slate-400">No tasks yet. <Link href="/tasks" className="text-blue-600 hover:underline">Create one</Link></div>
+          <div className="px-5 py-8 text-center text-slate-400">
+            No tasks yet. <Link href="/tasks" className="text-blue-600 hover:underline">Create one</Link>
+          </div>
         ) : (
           <div className="divide-y divide-slate-100 dark:divide-slate-700">
             {recent.map(task => (
               <div key={task.id} className="px-5 py-3 flex items-center gap-3">
                 <div className="flex-1 min-w-0">
-                  <p className={`font-medium truncate ${task.status === 'completed' ? 'line-through text-slate-400' : 'text-slate-900 dark:text-white'}`}>{task.title}</p>
+                  <p className={`font-medium truncate ${
+                    task.status === 'completed' ? 'line-through text-slate-400' : 'text-slate-900 dark:text-white'
+                  }`}>{task.title}</p>
                   <div className="flex items-center gap-2 mt-0.5">
                     <span className="text-xs text-slate-400">{getUserName(task.assigneeId)}</span>
                     <span className="text-xs text-slate-300 dark:text-slate-600">•</span>
-                    <span className="text-xs" style={{ color: getCategoryColor(task.categoryId) }}>{getCategoryName(task.categoryId)}</span>
+                    <span className="text-xs" style={{ color: getCategoryColor(task.categoryId) }}>
+                      {getCategoryName(task.categoryId)}
+                    </span>
                   </div>
                 </div>
                 <span className={`badge ${priorityColor[task.priority]}`}>{task.priority}</span>

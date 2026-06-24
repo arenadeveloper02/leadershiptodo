@@ -1,47 +1,47 @@
-# TaskMaster
+# Leadership Todo
 
-A modern task management web application with dashboard, task/user/category management, and settings — all persisted in localStorage.
+A leadership-focused task management app with priorities, completion tracking, and full PostgreSQL persistence via Prisma.
 
 ## Features
 
-- Dashboard with stats, charts, and recent tasks
-- Task CRUD with search, filter, sort, bulk actions
-- User management with avatar initials and task stats
-- Category management with color labels
-- Settings with theme toggle, export/import JSON, clear data
-- Sidebar navigation with mobile drawer
-- LocalStorage persistence
+- Create, update, and delete tasks
+- Set task priorities: Low, Medium, High
+- Mark tasks as complete/incomplete
+- Filter tasks by status (All / Active / Completed)
+- Data persisted in PostgreSQL via Prisma ORM
+- Server Actions for all CRUD operations
+- Responsive Tailwind CSS UI
 
 ## Tech Stack
 
-- Next.js ^15.3.3 (App Router)
-- React ^19.0.0
-- Tailwind CSS v3
-- TypeScript
+- Next.js 15 (App Router)
+- React 19
+- TypeScript 5
+- Tailwind CSS 3
+- Prisma ORM
+- PostgreSQL (Neon recommended)
 
-## Routes
+## Local Setup
 
-- `/`
-- `/dashboard`
-- `/tasks`
-- `/users`
+1. Clone the repo and install dependencies:
+   ```bash
+   npm install
+   ```
 
-## Getting Started
+2. Copy `.env.example` to `.env` and fill in your database URL:
+   ```bash
+   cp .env.example .env
+   # Edit .env and set DATABASE_URL
+   ```
 
-```bash
-npm install
-cp .env.example .env
-npm run dev
-```
+3. Push the schema and start the dev server:
+   ```bash
+   npm run dev
+   ```
+   (The build script runs `prisma generate && prisma db push` automatically.)
 
-Open [http://localhost:3000](http://localhost:3000).
+## Deploy on Vercel
 
-## Scripts
-
-- `npm run dev` — start the development server
-- `npm run build` — production build (runs Prisma generate/push when configured)
-- `npm run start` — run the production server locally
-
-## Deploy
-
-This project is intended for deployment on [Vercel](https://vercel.com). Connect the GitHub repository and deploy the `main` branch.
+1. Connect your GitHub repo to Vercel.
+2. Add the `DATABASE_URL` environment variable in Vercel project settings (or connect a Neon database).
+3. Deploy — Vercel will run `prisma generate && prisma db push && next build` automatically.

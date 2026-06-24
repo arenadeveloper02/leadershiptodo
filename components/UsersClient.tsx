@@ -1,14 +1,20 @@
 "use client";
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useTransition } from 'react';
 import { Plus, Trash2, Users } from 'lucide-react';
-import { User, UserRole } from '@/lib/types';
-import { loadData, saveUsers, generateId } from '@/lib/store';
+import { User, UserRole, Task } from '@/lib/types';
+import { createUser, updateUser, deleteUser } from '@/lib/actions';
 import Modal from '@/components/Modal';
+import { useRouter } from 'next/navigation';
 
 interface UserFormData {
   name: string;
   email: string;
   role: UserRole;
+}
+
+interface UsersClientProps {
+  initialUsers: User[];
+  initialTasks: Task[];
 }
 
 const roleColor: Record<string, string> = {
@@ -32,25 +38,18 @@ function avatarColor(name: string) {
   return avatarColors[Math.abs(hash) % avatarColors.length];
 }
 
-export default function UsersClient() {
-  const [users, setUsers] = useState<User[]>([]);
-  const [taskCounts, setTaskCounts] = useState<Record<string, { total: number; completed: number }>>({});
+export default function UsersClient({ initialUsers, initialTasks }: UsersClientProps) {
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+  const [users, setUsers] = useState<User[]>(initialUsers);
+  const tasks = initialTasks;
   const [showModal, setShowModal] = useState(false);
   const [editUser, setEditUser] = useState<User | null>(null);
   const [form, setForm] = useState<UserFormData>({ name: '', email: '', role: 'member' });
 
-  const refresh = useCallback(() => {
-    const data = loadData();
-    setUsers(data.users);
-    const counts: Record<string, { total: number; completed: number }> = {};
-    data.users.forEach(u => {
-      const userTasks = data.tasks.filter(t => t.assigneeId === u.id);
-      counts[u.id] = { total: userTasks.length, completed: userTasks.filter(t => t.status === 'completed').length };
-    });
-    setTaskCounts(counts);
-  }, []);
-
-  useEffect(() => { refresh(); }, [refresh]);
+  function refresh() {
+    startTransition(() => { router.refresh(); });
+  }
 
   function openAdd() {
     setForm({ name: '', email: '', role: 'member' });
@@ -64,23 +63,28 @@ export default function UsersClient() {
     setShowModal(true);
   }
 
-  function handleSave() {
+  async function handleSave() {
     if (!form.name.trim()) return;
-    const data = loadData();
     if (editUser) {
-      saveUsers(data.users.map(u => u.id === editUser.id ? { ...u, ...form } : u));
+      const updated = await updateUser(editUser.id, form);
+      setUsers(prev => prev.map(u => u.id === updated.id ? updated : u));
     } else {
-      const newUser: User = { id: generateId(), ...form, createdAt: new Date().toISOString() };
-      saveUsers([...data.users, newUser]);
+      const created = await createUser(form);
+      setUsers(prev => [...prev, created]);
     }
     setShowModal(false);
     refresh();
   }
 
-  function handleDelete(id: string) {
-    const data = loadData();
-    saveUsers(data.users.filter(u => u.id !== id));
+  async function handleDelete(id: string) {
+    await deleteUser(id);
+    setUsers(prev => prev.filter(u => u.id !== id));
     refresh();
+  }
+
+  function getTaskCounts(userId: string) {
+    const userTasks = tasks.filter(t => t.assigneeId === userId);
+    return { total: userTasks.length, completed: userTasks.filter(t => t.status === 'completed').length };
   }
 
   return (
@@ -90,7 +94,9 @@ export default function UsersClient() {
           <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Users</h2>
           <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5">{users.length} team members</p>
         </div>
-        <button className="btn-primary" onClick={openAdd}><Plus className="w-4 h-4" /> Add User</button>
+        <button className="btn-primary" onClick={openAdd} disabled={isPending}>
+          <Plus className="w-4 h-4" /> Add User
+        </button>
       </div>
 
       {users.length === 0 ? (
@@ -101,7 +107,7 @@ export default function UsersClient() {
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {users.map(user => {
-            const counts = taskCounts[user.id] ?? { total: 0, completed: 0 };
+            const counts = getTaskCounts(user.id);
             const rate = counts.total > 0 ? Math.round((counts.completed / counts.total) * 100) : 0;
             return (
               <div key={user.id} className="card p-5 hover:shadow-md transition-shadow">
@@ -126,7 +132,9 @@ export default function UsersClient() {
                 </div>
                 <div className="flex gap-2 mt-4">
                   <button className="btn-secondary text-sm py-1 flex-1" onClick={() => openEdit(user)}>Edit</button>
-                  <button className="btn-danger text-sm py-1" onClick={() => handleDelete(user.id)}><Trash2 className="w-4 h-4" /></button>
+                  <button className="btn-danger text-sm py-1" onClick={() => handleDelete(user.id)} disabled={isPending}>
+                    <Trash2 className="w-4 h-4" />
+                  </button>
                 </div>
               </div>
             );
@@ -139,11 +147,22 @@ export default function UsersClient() {
           <div className="space-y-4">
             <div>
               <label className="label">Name *</label>
-              <input className="input" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="Full name" />
+              <input
+                className="input"
+                value={form.name}
+                onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
+                placeholder="Full name"
+              />
             </div>
             <div>
               <label className="label">Email</label>
-              <input type="email" className="input" value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} placeholder="email@example.com" />
+              <input
+                type="email"
+                className="input"
+                value={form.email}
+                onChange={e => setForm(f => ({ ...f, email: e.target.value }))}
+                placeholder="email@example.com"
+              />
             </div>
             <div>
               <label className="label">Role</label>
@@ -154,7 +173,9 @@ export default function UsersClient() {
               </select>
             </div>
             <div className="flex gap-3 pt-2">
-              <button className="btn-primary flex-1" onClick={handleSave}>{editUser ? 'Update User' : 'Add User'}</button>
+              <button className="btn-primary flex-1" onClick={handleSave} disabled={isPending}>
+                {editUser ? 'Update User' : 'Add User'}
+              </button>
               <button className="btn-secondary" onClick={() => setShowModal(false)}>Cancel</button>
             </div>
           </div>
